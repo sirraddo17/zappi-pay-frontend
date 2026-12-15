@@ -21,9 +21,13 @@ function QuickLogin({ quick, onUsePassword, onSwitchAccount }) {
   const [bioCache] = useState(() => biometricOptionsCache(() => quickLoginBiometricOptions({ deviceToken: quick.deviceToken })));
   useEffect(() => {
     if (!quick.biometric) return undefined;
-    bioCache.warm();
-    const t = setInterval(() => bioCache.warm(), 60 * 1000);
-    return () => clearInterval(t);
+    // Only while the screen is actually showing, and every 4 minutes at most:
+    // a phone left on this screen must not keep the server and database awake.
+    const warm = () => { if (document.visibilityState === 'visible') bioCache.warm(); };
+    warm();
+    const t = setInterval(warm, 4 * 60 * 1000);
+    document.addEventListener('visibilitychange', warm);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', warm); };
   }, []);
 
   function handleFailure(err) {
