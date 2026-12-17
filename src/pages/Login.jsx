@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { takeAfterLogin } from '../lib/afterLogin';
 import TestModeBanner from '../components/TestModeBanner';
 import PasswordField from '../components/PasswordField';
@@ -16,6 +16,7 @@ function QuickLogin({ quick, onUsePassword, onSwitchAccount }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resetKey, setResetKey] = useState(0);
+  const busyRef = useRef(false);
   const firstName = (quick.name || '').split(' ')[0] || 'there';
   // Get the fingerprint challenge ready while the screen shows.
   const [bioCache] = useState(() => biometricOptionsCache(() => quickLoginBiometricOptions({ deviceToken: quick.deviceToken })));
@@ -58,7 +59,9 @@ function QuickLogin({ quick, onUsePassword, onSwitchAccount }) {
     }
   }
 
-  async function withBiometric() {
+  async function withBiometric(auto = false) {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError('');
     try {
@@ -67,7 +70,8 @@ function QuickLogin({ quick, onUsePassword, onSwitchAccount }) {
       try {
         response = await runBiometricPrompt(options);
       } catch (err) {
-        setError(biometricErrorMessage(err));
+        // Opened by itself and the customer closed it (or the phone blocked it): stay quiet, the button still works.
+        if (!(auto && err?.name === 'NotAllowedError')) setError(biometricErrorMessage(err));
         return;
       }
       const data = await quickLoginBiometric({ deviceToken: quick.deviceToken, response });
@@ -75,11 +79,30 @@ function QuickLogin({ quick, onUsePassword, onSwitchAccount }) {
       navigate(takeAfterLogin(), { replace: true });
     } catch (err) {
       if (err.code === 'NO_BIOMETRIC') saveQuickLogin({ biometric: false });
+      if (auto && !err.code) return; // network hiccup on the automatic try: the PIN pad is still there
       handleFailure(err);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
+
+  // Fingerprint / Face ID pops up by itself when the app opens on this screen, and again when the
+  // customer comes back to the app. Closing it just leaves the PIN pad.
+  useEffect(() => {
+    if (!quick.biometric) return undefined;
+    // Only after the app was really away (5+ seconds), so closing the prompt never makes it open again.
+    let hiddenAt = 0;
+    const tryNow = () => { if (document.visibilityState === 'visible') withBiometric(true); };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 5000) tryNow();
+      hiddenAt = 0;
+    };
+    const t = setTimeout(tryNow, 300);
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', onVis); };
+  }, []);
 
   return (
     <div className="app-shell">
@@ -106,7 +129,7 @@ function QuickLogin({ quick, onUsePassword, onSwitchAccount }) {
             quick.biometric ? (
               <button
                 type="button"
-                onClick={withBiometric}
+                onClick={() => withBiometric(false)}
                 disabled={busy}
                 aria-label="Log in with fingerprint or Face ID"
                 style={{ height: 58, borderRadius: 14, border: '1px solid var(--purple)', background: 'rgba(13, 148, 136,0.15)', color: 'var(--gold)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
