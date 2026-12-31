@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AdminLayout from '../../components/AdminLayout';
+import BuyPartnersPanel from '../../components/admin/BuyPartnersPanel';
 import { getAdminFeatures, switchAdminFeature, saveFeaturesConfig, resolveSafeDeal, addFeatureTester, removeFeatureTester } from '../../api';
 
 const RISK = { low: ['Low risk', 'var(--green-500)'], medium: ['Needs care', 'var(--gold)'], high: ['Licence may be needed', 'var(--red-500)'] };
@@ -117,6 +118,8 @@ export default function AdminFeatures() {
             </div>
             <p style={{ fontSize: 12, color: 'var(--slate-400)', marginBottom: 0 }}>When the day’s budget is used up, check-ins and answers still count but pay nothing until tomorrow.</p>
           </div>
+
+          <BuyPartnersPanel />
         </>
       )}
 

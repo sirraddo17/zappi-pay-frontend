@@ -100,7 +100,7 @@ const SERVICE_CONFIG = {
 // lib/pricing.js: VTpass price + markup, then minus any discount,
 // rounded to whole naira at each step. The backend recomputes this
 // itself on purchase, so this only has to match, not be trusted.
-function priceFor(base, service, pricing) {
+export function priceFor(base, service, pricing) {
   const markup = Number(pricing?.markupPercentByService?.[service] || 0);
   const discountPct = Math.min(100, Math.max(0, Number(pricing?.discountPercentByService?.[service] || 0)));
   const cap = Number(pricing?.markupCapByService?.[service] || 0);

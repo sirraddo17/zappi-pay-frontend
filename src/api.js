@@ -785,6 +785,12 @@ export const createConnectedApp = (data) => request('/api/connected-apps', { met
 export const updateConnectedApp = (id, data) => request(`/api/connected-apps/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) });
 export const removeConnectedApp = (id) => request(`/api/connected-apps/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const getPayoutRequests = () => request('/api/payout-requests');
+// Airtime / data asked for by another app of ours (Oreh).
+export const getBuyRequest = (id) => request(`/api/buy-requests/${encodeURIComponent(id)}`);
+export const cancelBuyRequest = (id) => request(`/api/buy-requests/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+export const getBuyPartners = () => adminRequest('/api/admin/buy-partners');
+export const addBuyPartner = (d) => adminRequest('/api/admin/buy-partners', { method: 'POST', body: JSON.stringify(d) });
+export const removeBuyPartner = (id) => adminRequest(`/api/admin/buy-partners/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const getPayoutRequest = (id) => request(`/api/payout-requests/${encodeURIComponent(id)}`);
 export const approvePayoutRequest = (id, auth) => request(`/api/payout-requests/${encodeURIComponent(id)}/approve`, { method: 'POST', body: JSON.stringify(auth || {}) });
 export const declinePayoutRequest = (id) => request(`/api/payout-requests/${encodeURIComponent(id)}/decline`, { method: 'POST' });
